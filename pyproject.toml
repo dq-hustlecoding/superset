@@ -288,7 +288,10 @@ development = [
     "grpcio>=1.82.1",
     "openapi-spec-validator",
     "parameterized",
-    "pip",
+    # pip is installed so shillelagh can shell out to it (``SELECT upgrade(...)``)
+    # and for local tooling. Floor at 25.3, which fixes the symlink/hardlink
+    # sdist extraction escape (CVE-2025-8869) present in earlier releases.
+    "pip>=25.3",
     "polib",  # used by scripts/translations/ and their unit tests
     "pre-commit",
     "progress>=1.6.1,<2",
