@@ -33,7 +33,7 @@ from flask import current_app
 from flask_appbuilder import Model
 from flask_babel import gettext as __, lazy_gettext as _
 from jinja2.exceptions import TemplateError
-from markupsafe import escape, Markup
+from markupsafe import Markup
 from sqlalchemy import (
     and_,
     Boolean,
@@ -1662,10 +1662,13 @@ class SqlaTable(
 
     @property
     def link(self) -> Markup:
-        name = escape(self.name)
-        url = escape(self.explore_url)
-        anchor = f'<a target="_blank" href="{url}">{name}</a>'
-        return Markup(anchor)  # noqa: S704
+        # The dataset name is user controlled and `explore_url` can carry a
+        # user-defined `default_endpoint`, so interpolate through
+        # `Markup.format`, which escapes its arguments, instead of marking an
+        # already-built string as safe.
+        return Markup('<a target="_blank" href="{url}">{name}</a>').format(
+            url=self.explore_url, name=self.name
+        )
 
     def get_catalog_perm(self) -> str | None:
         """Returns catalog permission if present, database one otherwise."""

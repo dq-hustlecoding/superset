@@ -2020,12 +2020,18 @@ def test_markdown_sanitizes_dangerous_content() -> None:
     assert "alert" not in result
 
 
-def test_markdown_with_markup_wrap() -> None:
-    result = markdown("**bold**", markup_wrap=True)
+def test_markdown_returns_unmarked_string() -> None:
+    """Rendered markdown is a plain string, not markup marked as safe.
+
+    Marking it safe is the caller's decision, made where the rendering
+    context is known.
+    """
     from markupsafe import Markup
 
-    assert isinstance(result, Markup)
-    assert "<strong>bold</strong>" in str(result)
+    result = markdown("**bold**")
+
+    assert not isinstance(result, Markup)
+    assert "<strong>bold</strong>" in result
 
 
 def test_send_email_smtp_strips_crlf_from_subject() -> None:

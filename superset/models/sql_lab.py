@@ -553,13 +553,16 @@ class SavedQuery(
 
     @property
     def pop_tab_link(self) -> Markup:
+        # `id` is an integer primary key rather than user input, but the
+        # anchor is still built with `Markup.format` so the escaping does not
+        # depend on the column type.
         return Markup(
-            f"""
-            <a href="/sqllab?savedQueryId={self.id}">
+            """
+            <a href="/sqllab?savedQueryId={id}">
                 <i class="fa fa-link"></i>
             </a>
         """
-        )
+        ).format(id=self.id)
 
     @property
     def user_email(self) -> str:

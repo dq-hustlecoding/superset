@@ -73,7 +73,6 @@ from flask import current_app as app, g, request, Response, send_file
 from flask_appbuilder.security.sqla.models import User
 from flask_babel import gettext as __
 from flask_sqlalchemy import SQLAlchemy
-from markupsafe import Markup
 from pandas.api.types import infer_dtype
 from pandas.core.dtypes.common import is_numeric_dtype
 from sqlalchemy import event, exc, inspect, select, Text
@@ -561,8 +560,14 @@ def error_msg_from_exception(ex: Exception) -> str:
     return str(msg) or str(ex)
 
 
-def markdown(raw: str, markup_wrap: bool | None = False) -> str:
-    """Render Markdown to sanitized HTML."""
+def markdown(raw: str) -> str:
+    """Render Markdown to HTML sanitized with an allow-list of tags/attributes.
+
+    The return value is a plain ``str``: it is deliberately not marked as safe
+    markup here, so a caller that renders it in a Jinja template has to opt in
+    to unescaped rendering itself, at a place where the surrounding context is
+    known.
+    """
     safe_markdown_tags = {
         "h1",
         "h2",
@@ -604,10 +609,7 @@ def markdown(raw: str, markup_wrap: bool | None = False) -> str:
     )
     # pylint: disable=no-member
     # nh3 preserves supported link attributes and enforces a safe rel value.
-    safe = nh3.clean(safe, tags=safe_markdown_tags, attributes=safe_markdown_attrs)
-    if markup_wrap:
-        safe = Markup(safe)
-    return safe
+    return nh3.clean(safe, tags=safe_markdown_tags, attributes=safe_markdown_attrs)
 
 
 def sanitize_svg_content(svg_content: str) -> str:
