@@ -1007,9 +1007,11 @@ def test_raw_upload_uses_stable_http_api_with_integer_timeout(mocker) -> None:
     response = MagicMock(status=200)
     response.headers.get_content_charset.return_value = "utf-8"
     response.read.return_value = b"ok"
-    urlopen_mock = mocker.patch(
-        "superset.reports.notifications.slackv2.urlopen",
-        return_value=response,
+    opener = MagicMock()
+    opener.open.return_value = response
+    build_opener_mock = mocker.patch(
+        "superset.reports.notifications.slackv2.build_http_opener",
+        return_value=opener,
     )
 
     assert _upload_file_data(
@@ -1020,12 +1022,13 @@ def test_raw_upload_uses_stable_http_api_with_integer_timeout(mocker) -> None:
         ssl=None,
     ) == (200, "ok")
 
-    request = urlopen_mock.call_args.args[0]
+    request = opener.open.call_args.args[0]
     assert request.full_url == "https://files.slack.com/upload/1"
     assert request.data == b"report"
     assert request.method == "POST"
-    assert urlopen_mock.call_args.kwargs["timeout"] == 7
-    assert isinstance(urlopen_mock.call_args.kwargs["timeout"], int)
+    assert opener.open.call_args.kwargs["timeout"] == 7
+    assert isinstance(opener.open.call_args.kwargs["timeout"], int)
+    assert build_opener_mock.call_args.kwargs == {"ssl_context": None, "proxy": None}
 
 
 @patch("superset.reports.notifications.slackv2.g")

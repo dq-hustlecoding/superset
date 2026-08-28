@@ -15,10 +15,59 @@
 # specific language governing permissions and limitations
 # under the License.
 import urllib
+from ssl import SSLContext
 from typing import Any
 from urllib.parse import urlparse
+from urllib.request import (
+    BaseHandler,
+    HTTPDefaultErrorHandler,
+    HTTPErrorProcessor,
+    HTTPHandler,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    OpenerDirector,
+    ProxyHandler,
+    UnknownHandler,
+)
 
 from flask import current_app as app, has_request_context, url_for
+
+
+def build_http_opener(
+    *,
+    allow_http: bool = False,
+    ssl_context: SSLContext | None = None,
+    proxy: str | None = None,
+) -> OpenerDirector:
+    """
+    Build a urllib opener that is only able to speak HTTP(S).
+
+    ``urllib.request.urlopen`` uses the default opener, which also understands
+    ``file:``, ``ftp:`` and ``data:`` URLs, so any URL that is not fully under our
+    control can be turned into a local file read. Registering only the HTTP(S)
+    handlers makes every other scheme fail with ``URLError`` instead, including
+    after a redirect.
+
+    :param allow_http: also allow plaintext HTTP, on top of HTTPS
+    :param ssl_context: SSL context used for HTTPS requests
+    :param proxy: optional proxy to route the request through
+    """
+    handlers: list[BaseHandler] = [
+        HTTPSHandler(context=ssl_context),
+        HTTPDefaultErrorHandler(),
+        HTTPRedirectHandler(),
+        HTTPErrorProcessor(),
+        UnknownHandler(),
+    ]
+    if allow_http:
+        handlers.append(HTTPHandler())
+    if proxy is not None:
+        handlers.append(ProxyHandler({"http": proxy, "https": proxy}))
+
+    opener = OpenerDirector()
+    for handler in handlers:
+        opener.add_handler(handler)
+    return opener
 
 
 def get_url_host(user_friendly: bool = False) -> str:
