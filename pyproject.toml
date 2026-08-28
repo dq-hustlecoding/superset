@@ -288,7 +288,7 @@ development = [
     "grpcio>=1.82.1",
     "openapi-spec-validator",
     "parameterized",
-    "pip",
+    "pip>=26.1",  # CVE-2026-3219 fixed in 26.1
     "polib",  # used by scripts/translations/ and their unit tests
     "pre-commit",
     "progress>=1.6.1,<2",
