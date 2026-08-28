@@ -15,9 +15,13 @@
 # specific language governing permissions and limitations
 # under the License.
 
+import tempfile
+from urllib.error import URLError
+
+import pytest
 from flask import current_app
 
-from superset.utils.urls import get_url_path, modify_url_query
+from superset.utils.urls import build_http_opener, get_url_path, modify_url_query
 
 EXPLORE_CHART_LINK = "http://localhost:9000/explore/?form_data=%7B%22slice_id%22%3A+76%7D&standalone=true&force=false"
 
@@ -70,6 +74,26 @@ def test_modify_url_query_preserves_standard_url_encoding_for_list_values() -> N
         test_url
         == "http://localhost:9000/explore/?existing=ok&tag=alpha%20value&tag=beta/value"
     )
+
+
+def test_build_http_opener_rejects_non_http_schemes() -> None:
+    with tempfile.NamedTemporaryFile(suffix=".txt") as local_file:
+        local_file.write(b"secret")
+        local_file.flush()
+        opener = build_http_opener(allow_http=True)
+        with pytest.raises(URLError, match="unknown url type"):
+            opener.open(f"file://{local_file.name}")
+
+
+def test_build_http_opener_rejects_plaintext_http_unless_allowed() -> None:
+    with pytest.raises(URLError, match="unknown url type"):
+        build_http_opener().open("http://localhost:1/")
+
+    # The plaintext handler is registered, so the request fails while connecting
+    # instead of being rejected for its scheme.
+    with pytest.raises(URLError) as excinfo:
+        build_http_opener(allow_http=True).open("http://localhost:1/")
+    assert "unknown url type" not in str(excinfo.value)
 
 
 def test_get_url_path_preserves_query_params(app_context: None) -> None:

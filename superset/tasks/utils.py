@@ -37,7 +37,7 @@ from superset.tasks.types import (
 )
 from superset.utils import json
 from superset.utils.hashing import hash_from_str
-from superset.utils.urls import get_url_path
+from superset.utils.urls import build_http_opener, get_url_path
 
 if TYPE_CHECKING:
     from superset.models.dashboard import Dashboard
@@ -156,9 +156,15 @@ def fetch_csrf_token(
     """
     url = get_url_path("SecurityRestApi.csrf_token")
     logger.info("Fetching %s", url)
-    req = request.Request(url, headers=headers, method="GET")  # noqa: S310
+    req = request.Request(  # noqa: S310 - opened with an HTTP(S)-only opener below
+        url, headers=headers, method="GET"
+    )
     response: HTTPResponse
-    with request.urlopen(req, timeout=600) as response:  # noqa: S310
+    # The URL is built from WEBDRIVER_BASEURL, which an operator can misconfigure;
+    # restricting the opener to HTTP(S) keeps the session cookie in these headers from
+    # being sent to, or a response being read from, a non-HTTP scheme such as file:.
+    opener = build_http_opener(allow_http=True)
+    with opener.open(req, timeout=600) as response:
         body = response.read().decode("utf-8")
         session_cookie: str | None = None
         cookie_headers = response.headers.get_all("set-cookie")

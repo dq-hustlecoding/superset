@@ -20,13 +20,7 @@ from email.message import Message
 from ssl import SSLContext
 from urllib.error import HTTPError
 from urllib.parse import urlparse
-from urllib.request import (
-    build_opener,
-    HTTPSHandler,
-    ProxyHandler,
-    Request,
-    urlopen,
-)
+from urllib.request import Request
 
 from flask import g
 from slack_sdk import WebClient
@@ -61,6 +55,7 @@ from superset.utils.slack import (
     get_slack_client,
     NO_SLACK_RECIPIENTS_MESSAGE,
 )
+from superset.utils.urls import build_http_opener
 
 logger = logging.getLogger(__name__)
 
@@ -76,18 +71,14 @@ def _upload_file_data(
     """Upload bytes to Slack's issued URL using stable stdlib HTTP APIs."""
     if urlparse(url).scheme != "https":
         raise SlackRequestError("Slack upload URL must use HTTPS")
-    request = Request(method="POST", url=url, data=data)  # noqa: S310
-    if proxy is not None:
-        if not isinstance(proxy, str):
-            raise SlackRequestError(
-                f"Invalid proxy detected: {proxy} must be a str value"
-            )
-        response = build_opener(
-            ProxyHandler({"http": proxy, "https": proxy}),
-            HTTPSHandler(context=ssl),
-        ).open(request, timeout=timeout)
-    else:
-        response = urlopen(request, context=ssl, timeout=timeout)  # noqa: S310
+    if proxy is not None and not isinstance(proxy, str):
+        raise SlackRequestError(f"Invalid proxy detected: {proxy} must be a str value")
+    request = Request(method="POST", url=url, data=data)  # noqa: S310 - HTTPS-only
+    # The upload URL is issued by the Slack API, so it is not fully under our control;
+    # the opener only registers the HTTPS handler so a hostile or corrupted response
+    # cannot redirect the upload to a local file or another scheme.
+    opener = build_http_opener(ssl_context=ssl, proxy=proxy)
+    response = opener.open(request, timeout=timeout)
 
     with closing(response):
         charset = response.headers.get_content_charset() or "utf-8"

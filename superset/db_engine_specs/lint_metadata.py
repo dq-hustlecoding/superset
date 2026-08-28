@@ -94,6 +94,7 @@ _pypi_cache: dict[str, bool] = {}
 def check_pypi_package(package_name: str, timeout: float = 5.0) -> bool:
     """Check if a package exists on PyPI."""
     import urllib.error
+    import urllib.parse
     import urllib.request
 
     # Strip version specifiers and extras
@@ -103,12 +104,25 @@ def check_pypi_package(package_name: str, timeout: float = 5.0) -> bool:
     if base_name in _pypi_cache:
         return _pypi_cache[base_name]
 
-    url = f"https://pypi.org/pypi/{base_name}/json"
+    # The package name comes from engine spec metadata, so it is escaped to keep it a
+    # single path segment of the fixed PyPI endpoint, and the request is made with an
+    # opener that only registers the HTTPS handler: no package name and no redirect can
+    # turn this lookup into a file:/ (or other scheme) read.
+    url = f"https://pypi.org/pypi/{urllib.parse.quote(base_name, safe='')}/json"
     try:
-        req = urllib.request.Request(  # noqa: S310
+        req = urllib.request.Request(  # noqa: S310 - opened HTTPS-only below
             url, headers={"User-Agent": "superset-lint/1.0"}
         )
-        with urllib.request.urlopen(req, timeout=timeout) as response:  # noqa: S310
+        opener = urllib.request.OpenerDirector()
+        for handler in (
+            urllib.request.HTTPSHandler(),
+            urllib.request.HTTPDefaultErrorHandler(),
+            urllib.request.HTTPRedirectHandler(),
+            urllib.request.HTTPErrorProcessor(),
+            urllib.request.UnknownHandler(),
+        ):
+            opener.add_handler(handler)
+        with opener.open(req, timeout=timeout) as response:
             exists = response.status == 200
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
         exists = False
