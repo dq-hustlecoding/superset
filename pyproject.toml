@@ -288,7 +288,7 @@ development = [
     "grpcio>=1.82.1",
     "openapi-spec-validator",
     "parameterized",
-    "pip",
+    "pip>=25.3",  # CVE-2025-8869: sdist symlink path traversal fixed in 25.3
     "polib",  # used by scripts/translations/ and their unit tests
     "pre-commit",
     "progress>=1.6.1,<2",
