@@ -24,6 +24,7 @@ assists people when migrating to a new version.
 
 ## Next
 
+- `superset.utils.core.markdown()` no longer accepts the `markup_wrap` argument and always returns a plain `str` of nh3-sanitized HTML. Callers that need the value rendered unescaped in a Jinja template should wrap it in `markupsafe.Markup` themselves, at the render site where the surrounding context is known.
 - `SAMPLES_ROW_LIMIT` is now the default for `/datasource/samples` requests without a valid explicit `per_page`, rather than a hard per-request ceiling; explicit limits are honored up to the existing global row-limit ceiling, matching `/chart/data` SAMPLES requests.
 - The `cockroachdb` extra (`pip install apache-superset[cockroachdb]`) now installs `sqlalchemy-cockroachdb` instead of the abandoned `cockroachdb` package, whose SQLAlchemy dialect could not be imported under SQLAlchemy 2.0. Existing environments with the old package installed should `pip uninstall cockroachdb && pip install sqlalchemy-cockroachdb` (or simply reinstall the extra) to restore CockroachDB connectivity.
 

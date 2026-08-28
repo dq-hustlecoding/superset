@@ -131,7 +131,6 @@ encrypted_extra_description = markdown(
     "This is used to provide connection information for systems like "
     "Hive, Presto, and BigQuery, which do not conform to the username:password "
     "syntax normally used by SQLAlchemy.",
-    True,
 )
 extra_description = markdown(
     "JSON string containing extra configuration elements.<br/>"
@@ -170,7 +169,6 @@ extra_description = markdown(
     "a read-limit error should fail outright instead of being retried once "
     "with the engine's bounded-read override. Only affects engines that "
     "implement such an override.",
-    True,
 )
 get_export_ids_schema = {
     "type": "array",
@@ -183,12 +181,10 @@ sqlalchemy_uri_description = markdown(
     "(https://docs.sqlalchemy.org/en/rel_1_2/core/engines.html#"
     "database-urls) "
     "for more information on how to structure your URI.",
-    True,
 )
 server_cert_description = markdown(
     "Optional CA_BUNDLE contents to validate HTTPS requests. Only available "
     "on certain database engines.",
-    True,
 )
 
 openapi_spec_methods_override = {

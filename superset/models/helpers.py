@@ -1251,7 +1251,12 @@ class AuditMixinNullable(AuditMixin):
 
     @renders("changed_on")
     def changed_on_(self) -> Markup:
-        return Markup(f'<span class="no-wrap">{self.changed_on}</span>')  # noqa: S704
+        # `changed_on` is a server-generated datetime, but interpolating it
+        # through `Markup.format` keeps the escaping guarantee at the
+        # rendering site instead of relying on the column's type.
+        return Markup('<span class="no-wrap">{value}</span>').format(
+            value=self.changed_on
+        )
 
     @renders("changed_on")
     def changed_on_delta_humanized(self) -> str:
@@ -1283,7 +1288,11 @@ class AuditMixinNullable(AuditMixin):
 
     @renders("changed_on")
     def modified(self) -> Markup:
-        return Markup(f'<span class="no-wrap">{self.changed_on_humanized}</span>')  # noqa: S704
+        # Humanized timestamp is locale-formatted text; `Markup.format`
+        # escapes it so the span cannot be broken out of.
+        return Markup('<span class="no-wrap">{value}</span>').format(
+            value=self.changed_on_humanized
+        )
 
 
 # Shared sentinel for "no bypass requested" — returned by
